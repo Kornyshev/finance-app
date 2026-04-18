@@ -1,0 +1,74 @@
+databaseChangeLog:
+  - changeSet:
+      id: 002-create-portfolio-positions-table
+      author: finance-app
+      changes:
+        - createTable:
+            tableName: portfolio_positions
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: ticker
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: instrument_type
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: total_quantity
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: average_price
+                  type: decimal(18,6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: total_invested
+                  type: decimal(18,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: current_price
+                  type: decimal(18,6)
+              - column:
+                  name: current_value
+                  type: decimal(18,2)
+              - column:
+                  name: unrealized_pnl
+                  type: decimal(18,2)
+              - column:
+                  name: unrealized_pnl_percent
+                  type: decimal(10,4)
+              - column:
+                  name: price_updated_at
+                  type: timestamp
+              - column:
+                  name: recalculated_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+        - addUniqueConstraint:
+            tableName: portfolio_positions
+            columnNames: user_id, ticker
+            constraintName: uq_positions_user_ticker
+        - createIndex:
+            indexName: idx_positions_user_id
+            tableName: portfolio_positions
+            columns:
+              - column:
+                  name: user_id

@@ -1,0 +1,85 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: market-data-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+# --- Внешние API ---
+market-data:
+  moex:
+    base-url: https://iss.moex.com/iss
+  cbr:
+    url: http://www.cbr.ru/scripts/XML_daily.asp
+
+  # --- Kafka-топики ---
+  topics:
+    quotes: market-data.quotes
+    instruments: market-data.instruments
+    currencies: market-data.currencies
+
+  # --- Расписание (cron) ---
+  schedule:
+    quotes-cron: "0 */30 10-18 * * MON-FRI"
+    instruments-cron: "0 0 7 * * *"
+    currencies-cron: "0 0 18 * * *"
+
+  # --- Тикеры для опроса ---
+  tickers:
+    - SBER
+    - GAZP
+    - LKOH
+    - GMKN
+    - ROSN
+    - YNDX
+    - TCSG
+    - NVTK
+    - PLZL
+    - MGNT
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+
+---
+# === Профиль: local ===
+spring:
+  config:
+    activate:
+      on-profile: local
+
+logging:
+  level:
+    com.financeapp.marketdata: DEBUG
+
+---
+# === Профиль: docker ===
+spring:
+  config:
+    activate:
+      on-profile: docker
+  kafka:
+    bootstrap-servers: kafka:29092
+
+---
+# === Профиль: test ===
+spring:
+  config:
+    activate:
+      on-profile: test
+
+market-data:
+  schedule:
+    quotes-cron: "-"
+    instruments-cron: "-"
+    currencies-cron: "-"

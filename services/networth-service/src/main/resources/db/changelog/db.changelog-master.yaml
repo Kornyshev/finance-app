@@ -1,0 +1,7 @@
+databaseChangeLog:
+  - include:
+      file: db/changelog/001-create-assets-table.yaml
+  - include:
+      file: db/changelog/002-create-liabilities-table.yaml
+  - include:
+      file: db/changelog/003-create-networth-snapshots-table.yaml

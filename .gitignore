@@ -1,0 +1,50 @@
+# === Java / Gradle ===
+*.class
+*.jar
+*.war
+*.ear
+*.log
+build/
+out/
+.gradle/
+!gradle/wrapper/gradle-wrapper.jar
+
+# === Node.js ===
+node_modules/
+dist/
+.npm
+.pnp
+.pnp.js
+
+# === IDE ===
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+
+# === OS ===
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# === Environment ===
+.env
+.env.local
+.env.*.local
+*.env
+
+# === Docker ===
+docker-compose.override.yml
+
+# === Misc ===
+*.tmp
+*.bak
+*.orig

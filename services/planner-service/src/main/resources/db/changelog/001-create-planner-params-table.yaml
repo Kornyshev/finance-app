@@ -1,0 +1,56 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-planner-params-table
+      author: finance-app
+      changes:
+        - createTable:
+            tableName: planner_params
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: initial_capital
+                  type: decimal(18,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: monthly_savings
+                  type: decimal(18,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expected_return
+                  type: decimal(8,4)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: horizon_years
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+              - column:
+                  name: updated_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+        - createIndex:
+            indexName: idx_planner_params_user_id
+            tableName: planner_params
+            unique: true
+            columns:
+              - column:
+                  name: user_id

@@ -1,0 +1,54 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-create-import-history-table
+      author: finance-app
+      changes:
+        - createTable:
+            tableName: import_history
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: filename
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: broker
+                  type: varchar(100)
+              - column:
+                  name: trades_imported
+                  type: int
+                  defaultValueNumeric: 0
+              - column:
+                  name: trades_skipped
+                  type: int
+                  defaultValueNumeric: 0
+              - column:
+                  name: status
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: error_details
+                  type: text
+              - column:
+                  name: imported_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+        - createIndex:
+            indexName: idx_import_history_user_id
+            tableName: import_history
+            columns:
+              - column:
+                  name: user_id

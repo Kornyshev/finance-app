@@ -1,0 +1,52 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-create-instruments-table
+      author: finance-app
+      comment: "Справочник инструментов — метаданные из market-data.instruments Kafka-топика"
+      changes:
+        - createTable:
+            tableName: instruments
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+              - column:
+                  name: ticker
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: short_name
+                  type: varchar(100)
+              - column:
+                  name: full_name
+                  type: varchar(255)
+              - column:
+                  name: instrument_type
+                  type: varchar(20)
+              - column:
+                  name: board
+                  type: varchar(10)
+              - column:
+                  name: currency
+                  type: varchar(3)
+              - column:
+                  name: lot_size
+                  type: int
+              - column:
+                  name: face_value
+                  type: decimal(18,6)
+              - column:
+                  name: updated_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+        - createIndex:
+            indexName: idx_instruments_ticker
+            tableName: instruments
+            columns:
+              - column:
+                  name: ticker

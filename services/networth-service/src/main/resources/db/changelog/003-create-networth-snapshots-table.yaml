@@ -1,0 +1,61 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-create-networth-snapshots-table
+      author: finance-app
+      changes:
+        - createTable:
+            tableName: networth_snapshots
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: snapshot_date
+                  type: date
+                  constraints:
+                    nullable: false
+              - column:
+                  name: total_assets
+                  type: decimal(18,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: total_liabilities
+                  type: decimal(18,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: net_worth
+                  type: decimal(18,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: portfolio_value
+                  type: decimal(18,2)
+              - column:
+                  name: created_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+        - createIndex:
+            indexName: idx_networth_snapshots_user_id
+            tableName: networth_snapshots
+            columns:
+              - column:
+                  name: user_id
+        - createIndex:
+            indexName: idx_networth_snapshots_user_date
+            tableName: networth_snapshots
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: snapshot_date

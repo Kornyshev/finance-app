@@ -1,0 +1,91 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-create-trades-table
+      author: finance-app
+      changes:
+        - createTable:
+            tableName: trades
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: ticker
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: instrument_type
+                  type: varchar(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: trade_type
+                  type: varchar(10)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: quantity
+                  type: int
+                  constraints:
+                    nullable: false
+              - column:
+                  name: price
+                  type: decimal(18,6)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: commission
+                  type: decimal(18,6)
+                  defaultValueNumeric: 0
+              - column:
+                  name: currency
+                  type: varchar(3)
+                  defaultValue: RUB
+                  constraints:
+                    nullable: false
+              - column:
+                  name: trade_date
+                  type: date
+                  constraints:
+                    nullable: false
+              - column:
+                  name: source
+                  type: varchar(20)
+                  defaultValue: MANUAL
+                  constraints:
+                    nullable: false
+              - column:
+                  name: notes
+                  type: varchar(500)
+              - column:
+                  name: created_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+              - column:
+                  name: updated_at
+                  type: timestamp
+                  defaultValueComputed: CURRENT_TIMESTAMP
+        - createIndex:
+            indexName: idx_trades_user_id
+            tableName: trades
+            columns:
+              - column:
+                  name: user_id
+        - createIndex:
+            indexName: idx_trades_user_ticker
+            tableName: trades
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: ticker

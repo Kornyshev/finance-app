@@ -522,25 +522,23 @@ date,ticker,type,quantity,price,commission,instrument_type
 ## 3.1. GET /api/v1/planner/params
 
 **Сервис:** planner-service
-**Описание:** Получить сохранённые параметры планировщика для текущего пользователя.
+**Описание:** Получить сохранённые параметры планировщика для текущего пользователя. Эндпоинт всегда возвращает 200 — для пользователя без сохранённых параметров возвращается DTO с нулевыми значениями (см. ниже).
 
 **Успешный ответ (200 OK):**
 
 | Поле | Тип | Описание |
 |------|-----|----------|
-| `id` | long | |
-| `initialCapital` | decimal(18,2) | Начальный капитал |
-| `monthlySavings` | decimal(18,2) | Ежемесячные пополнения |
-| `expectedReturn` | decimal(8,4) | Годовая доходность, % |
-| `horizonYears` | int | Горизонт, лет |
-| `createdAt` | datetime | |
-| `updatedAt` | datetime | |
+| `id` | long\|null | `null`, если параметры не сохранялись |
+| `initialCapital` | decimal(18,2) | Начальный капитал; `0`, если не сохранено |
+| `monthlySavings` | decimal(18,2) | Ежемесячные пополнения; `0`, если не сохранено |
+| `expectedReturn` | decimal(8,4) | Годовая доходность, %; `0`, если не сохранено |
+| `horizonYears` | int | Горизонт, лет; `0`, если не сохранено |
+| `createdAt` | datetime\|null | `null`, если не сохранялось |
+| `updatedAt` | datetime\|null | `null`, если не сохранялось |
 
-**Ошибки:**
+**Контракт «не сохранено»:** клиент отличает «нового» пользователя по `id == null`. Раньше отсутствие параметров возвращало 404; поведение изменено для упрощения UX дашборда (см. `docs/learning-journal/015_fix_planner_params_empty_state.md`).
 
-| Код | Условие | Тело |
-|-----|---------|------|
-| 404 | Параметры не сохранены | `{ "status": 404, "error": "Not Found", "message": "Параметры планировщика не найдены для пользователя с id N" }` |
+**Ошибки:** для этого эндпоинта 404 не выбрасывается. Стандартный 401 от api-gateway при отсутствии/невалидности JWT.
 
 ---
 
@@ -617,13 +615,11 @@ date,ticker,type,quantity,price,commission,instrument_type
 **Сервис:** planner-service
 **Описание:** Прогноз по сохранённым параметрам пользователя.
 
-**Успешный ответ (200 OK):** `ProjectionResponse` (см. 3.3).
+**Успешный ответ (200 OK):** `ProjectionResponse` (см. 3.3) — если у пользователя есть сохранённые параметры.
 
-**Ошибки:**
+**Пустое состояние (204 No Content):** если у пользователя ещё нет сохранённых параметров (`id == null` после загрузки через `GET /params`), эндпоинт возвращает **204 No Content** с пустым телом. Так фронтенд однозначно отличает «прогноз отсутствует» от «прогноз есть, но он нулевой». Подробности и причина — `docs/learning-journal/016_planner_projection_204_and_dead_code_cleanup.md`.
 
-| Код | Условие |
-|-----|---------|
-| 404 | Параметры не сохранены |
+**Ошибки:** 401 от api-gateway при отсутствии/невалидности JWT. 404 для «параметры не сохранены» больше не возвращается.
 
 ---
 
@@ -866,10 +862,10 @@ Content-Type: `application/json`.
 | 12 | GET | `/api/v1/portfolio/summary` | portfolio | ✅ | 200, 401 |
 | 13 | GET | `/api/v1/portfolio/allocation` | portfolio | ✅ | 200, 401 |
 | 14 | GET | `/api/v1/portfolio/pnl` | portfolio | ✅ | 200, 401 |
-| 15 | GET | `/api/v1/planner/params` | planner | ✅ | 200, 401, 404 |
+| 15 | GET | `/api/v1/planner/params` | planner | ✅ | 200, 401 |
 | 16 | PUT | `/api/v1/planner/params` | planner | ✅ | 200, 400, 401 |
 | 17 | POST | `/api/v1/planner/calculate` | planner | ✅ | 200, 400, 401 |
-| 18 | GET | `/api/v1/planner/projection` | planner | ✅ | 200, 401, 404 |
+| 18 | GET | `/api/v1/planner/projection` | planner | ✅ | 200, 204, 401 |
 | 19 | GET | `/api/v1/networth/assets` | networth | ✅ | 200, 401 |
 | 20 | POST | `/api/v1/networth/assets` | networth | ✅ | 201, 400, 401 |
 | 21 | PUT | `/api/v1/networth/assets/{id}` | networth | ✅ | 200, 400, 401, 404 |

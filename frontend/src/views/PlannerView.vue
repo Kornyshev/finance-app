@@ -21,12 +21,12 @@ function fmt(n: number): string {
 }
 
 function chartData() {
-  if (!store.dataPoints.length) return null
+  if (!store.yearlyData?.length) return null
   return {
-    labels: store.dataPoints.map(d => `${d.year} год`),
+    labels: store.yearlyData.map(d => `${d.year} год`),
     datasets: [{
       label: 'Капитал (₽)',
-      data: store.dataPoints.map(d => d.capitalEnd),
+      data: store.yearlyData.map(d => d.capitalEnd),
       borderColor: '#3b82f6',
       backgroundColor: 'rgba(59, 130, 246, 0.1)',
       fill: true,
@@ -96,9 +96,9 @@ onMounted(() => { store.loadParams() })
     </div>
 
     <!-- Итоговый капитал -->
-    <div v-if="store.dataPoints.length" class="bg-dark-card rounded-xl border border-dark-border p-4 mb-6 text-center">
+    <div v-if="store.yearlyData.length" class="bg-dark-card rounded-xl border border-dark-border p-4 mb-6 text-center">
       <p class="text-sm text-slate-400">Через {{ store.params.horizonYears }} лет</p>
-      <p class="text-3xl font-bold text-blue-400 mt-1">{{ fmt(store.dataPoints[store.dataPoints.length - 1].capitalEnd) }} &#8381;</p>
+      <p class="text-3xl font-bold text-blue-400 mt-1">{{ fmt(store.yearlyData[store.yearlyData.length - 1].capitalEnd) }} &#8381;</p>
     </div>
 
     <!-- График -->
@@ -123,7 +123,7 @@ onMounted(() => { store.loadParams() })
           </tr>
         </thead>
         <tbody>
-          <tr v-for="dp in store.dataPoints" :key="dp.year" class="border-b border-dark-border/50 hover:bg-slate-800/30">
+          <tr v-for="dp in store.yearlyData" :key="dp.year" class="border-b border-dark-border/50 hover:bg-slate-800/30">
             <td class="px-4 py-2 text-white">{{ dp.year }}</td>
             <td class="px-4 py-2 text-right text-slate-300">{{ fmt(dp.capitalStart) }} &#8381;</td>
             <td class="px-4 py-2 text-right text-slate-300">{{ fmt(dp.contributions) }} &#8381;</td>

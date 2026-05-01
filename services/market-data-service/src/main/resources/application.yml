@@ -9,6 +9,13 @@ spring:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        # Не пишем заголовок __TypeId__ с FQN продьюсерского класса в Kafka-сообщения.
+        # Иначе консьюмеры из других сервисов, у которых нет класса
+        # com.financeapp.marketdata.dto.QuoteMessage в classpath, падают
+        # с ClassNotFoundException при попытке загрузить тип из заголовка.
+        # Контракт между сервисами — голый JSON, без Java-специфичных метаданных.
+        spring.json.add.type.headers: false
 
 # --- Внешние API ---
 market-data:

@@ -10,13 +10,23 @@ export const usePlannerStore = defineStore('planner', () => {
     expectedReturn: 10,
     horizonYears: 10,
   })
-  const dataPoints = ref<YearlyDataPoint[]>([])
+  const yearlyData = ref<YearlyDataPoint[]>([])
   const isLoading = ref(false)
   const hasSavedParams = ref(false)
 
   async function loadParams(): Promise<void> {
     try {
       const saved = await plannerApi.getParams()
+      // Если у пользователя нет сохранённых параметров (id == null),
+      // бэкенд возвращает дефолтные нули. Не перезаписываем разумные
+      // стартовые значения формы (1M / 50K / 10% / 10y) этими нулями —
+      // иначе пользователь увидит пустой калькулятор. Просто фиксируем,
+      // что параметры ещё не сохранены, и считаем прогноз по дефолтам.
+      if (saved.id == null) {
+        hasSavedParams.value = false
+        await calculate()
+        return
+      }
       params.value = {
         initialCapital: saved.initialCapital,
         monthlySavings: saved.monthlySavings,
@@ -26,7 +36,7 @@ export const usePlannerStore = defineStore('planner', () => {
       hasSavedParams.value = true
       await calculate()
     } catch {
-      // Параметры ещё не сохранены — используем значения по умолчанию
+      // Сетевая ошибка / сервис недоступен — рассчитываем по текущим дефолтам
       await calculate()
     }
   }
@@ -35,7 +45,7 @@ export const usePlannerStore = defineStore('planner', () => {
     isLoading.value = true
     try {
       const result = await plannerApi.calculate(params.value)
-      dataPoints.value = result.dataPoints
+      yearlyData.value = result.yearlyData
     } finally {
       isLoading.value = false
     }
@@ -46,5 +56,5 @@ export const usePlannerStore = defineStore('planner', () => {
     hasSavedParams.value = true
   }
 
-  return { params, dataPoints, isLoading, hasSavedParams, loadParams, calculate, saveParams }
+  return { params, yearlyData, isLoading, hasSavedParams, loadParams, calculate, saveParams }
 })

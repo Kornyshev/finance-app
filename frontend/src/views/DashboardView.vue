@@ -1,40 +1,60 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { portfolioApi } from '@/api/portfolio'
 import { networthApi } from '@/api/networth'
 import { plannerApi } from '@/api/planner'
 import type { PortfolioSummaryResponse } from '@/types/portfolio'
 import type { NetWorthSummaryResponse } from '@/types/networth'
-import type { YearlyDataPoint } from '@/types/planner'
+import type { PlannerParamsResponse, YearlyDataPoint } from '@/types/planner'
 
 const authStore = useAuthStore()
 
 const portfolioSummary = ref<PortfolioSummaryResponse | null>(null)
 const networthSummary = ref<NetWorthSummaryResponse | null>(null)
 const forecast = ref<YearlyDataPoint | null>(null)
+const plannerParams = ref<PlannerParamsResponse | null>(null)
 const isLoading = ref(true)
 
 function fmt(n: number | null | undefined): string {
-  if (n == null) return '\u2014'
+  if (n == null) return '—'
   return n.toLocaleString('ru-RU', { maximumFractionDigits: 0 })
+}
+
+// Заголовок виджета прогноза зависит от сохранённого горизонта,
+// чтобы не рассинхронизироваться с реальными параметрами пользователя.
+const forecastTitle = computed(() => {
+  if (!plannerParams.value) return 'Прогноз'
+  return `Прогноз (${plannerParams.value.horizonYears} лет)`
+})
+
+// Загружаем сохранённые параметры пользователя и считаем по ним прогноз.
+// Если параметры ещё не сохранены (404) — оставляем forecast = null,
+// чтобы виджет показал подсказку «настройте параметры в Планировщике».
+async function loadForecast(): Promise<void> {
+  try {
+    const params = await plannerApi.getParams()
+    plannerParams.value = params
+    const projection = await plannerApi.getProjection()
+    const points = projection.yearlyData
+    if (points?.length) forecast.value = points[points.length - 1]
+  } catch {
+    plannerParams.value = null
+    forecast.value = null
+  }
 }
 
 onMounted(async () => {
   try {
-    // Загружаем данные параллельно, каждый вызов обёрнут в try/catch —
-    // если сервис недоступен, показываем "нет данных" вместо ошибки
+    // Загружаем данные параллельно — если сервис недоступен или параметры
+    // не сохранены, виджет покажет "нет данных" вместо ошибки
     const results = await Promise.allSettled([
       portfolioApi.getSummary(),
       networthApi.getSummary(),
-      plannerApi.calculate({ initialCapital: 1000000, monthlySavings: 50000, expectedReturn: 10, horizonYears: 10 }),
+      loadForecast(),
     ])
     if (results[0].status === 'fulfilled') portfolioSummary.value = results[0].value
     if (results[1].status === 'fulfilled') networthSummary.value = results[1].value
-    if (results[2].status === 'fulfilled') {
-      const points = results[2].value.dataPoints
-      if (points?.length) forecast.value = points[points.length - 1]
-    }
   } finally {
     isLoading.value = false
   }
@@ -56,7 +76,7 @@ onMounted(async () => {
       <div class="bg-dark-card rounded-xl border border-dark-border p-6">
         <p class="text-xs text-slate-500 uppercase tracking-wider mb-2">Net Worth</p>
         <p class="text-3xl font-bold" :class="networthSummary && networthSummary.netWorth >= 0 ? 'text-green-400' : 'text-red-400'">
-          {{ networthSummary ? fmt(networthSummary.netWorth) + ' \u20bd' : '\u2014' }}
+          {{ networthSummary ? fmt(networthSummary.netWorth) + ' ₽' : '—' }}
         </p>
         <div v-if="networthSummary" class="mt-2 text-xs text-slate-500">
           Активы: {{ fmt(networthSummary.totalAssets) }} &#8381;
@@ -68,7 +88,7 @@ onMounted(async () => {
       <div class="bg-dark-card rounded-xl border border-dark-border p-6">
         <p class="text-xs text-slate-500 uppercase tracking-wider mb-2">Портфель</p>
         <p class="text-3xl font-bold text-white">
-          {{ portfolioSummary?.totalValue != null ? fmt(portfolioSummary.totalValue) + ' \u20bd' : (portfolioSummary ? fmt(portfolioSummary.totalInvested) + ' \u20bd' : '\u2014') }}
+          {{ portfolioSummary?.totalValue != null ? fmt(portfolioSummary.totalValue) + ' ₽' : (portfolioSummary ? fmt(portfolioSummary.totalInvested) + ' ₽' : '—') }}
         </p>
         <div v-if="portfolioSummary" class="mt-2 text-xs">
           <span class="text-slate-500">Позиций: {{ portfolioSummary.numberOfPositions }}</span>
@@ -81,13 +101,25 @@ onMounted(async () => {
 
       <!-- Прогноз -->
       <div class="bg-dark-card rounded-xl border border-dark-border p-6">
-        <p class="text-xs text-slate-500 uppercase tracking-wider mb-2">Прогноз (10 лет)</p>
-        <p class="text-3xl font-bold text-blue-400">
-          {{ forecast ? '~' + fmt(forecast.capitalEnd) + ' \u20bd' : '\u2014' }}
-        </p>
-        <p class="mt-2 text-xs text-slate-500">
-          При начальном капитале 1 млн &#8381; + 50 тыс./мес, 10% годовых
-        </p>
+        <p class="text-xs text-slate-500 uppercase tracking-wider mb-2">{{ forecastTitle }}</p>
+        <template v-if="forecast && plannerParams">
+          <p class="text-3xl font-bold text-blue-400">
+            ~{{ fmt(forecast.capitalEnd) }} &#8381;
+          </p>
+          <p class="mt-2 text-xs text-slate-500">
+            При начальном капитале {{ fmt(plannerParams.initialCapital) }} &#8381;
+            + {{ fmt(plannerParams.monthlySavings) }} &#8381;/мес,
+            {{ plannerParams.expectedReturn }}% годовых
+          </p>
+        </template>
+        <template v-else>
+          <p class="text-3xl font-bold text-slate-500">&#8212;</p>
+          <p class="mt-2 text-xs text-slate-500">
+            <RouterLink to="/planner" class="text-blue-400 hover:underline">
+              Настройте параметры в Планировщике
+            </RouterLink>
+          </p>
+        </template>
       </div>
     </div>
 

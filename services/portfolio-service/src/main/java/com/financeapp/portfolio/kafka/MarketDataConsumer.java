@@ -35,8 +35,12 @@ public class MarketDataConsumer {
     /**
      * Обработка котировок: обновить currentPrice и пересчитать P&L для всех позиций по тикеру.
      */
+    // Используем выделенную фабрику quotesListenerContainerFactory, которая
+    // игнорирует __TypeId__ из заголовков и десериализует тело сразу
+    // в локальный portfolio.kafka.QuoteMessage. Так мы не зависим от FQN
+    // продьюсерского класса (находится в чужом сервисе market-data-service).
     @KafkaListener(topics = "market-data.quotes", groupId = "portfolio-service",
-            containerFactory = "kafkaListenerContainerFactory")
+            containerFactory = "quotesListenerContainerFactory")
     @Transactional
     public void handleQuote(QuoteMessage quote) {
         if (quote == null || quote.getTicker() == null || quote.getPrice() == null) {

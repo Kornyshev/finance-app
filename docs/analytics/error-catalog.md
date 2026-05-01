@@ -269,19 +269,6 @@
 { "status": 404, "error": "Not Found", "message": "Пользователь с id 7 не найден" }
 ```
 
-### 404 Not Found — Параметры планировщика не найдены
-
-| Параметр | Значение |
-|----------|----------|
-| Сервис | planner-service |
-| Исключение | `PlannerParamsNotFoundException` |
-| Условие | GET `/params` или GET `/projection` — пользователь ещё не сохранял параметры |
-
-Тело:
-```json
-{ "status": 404, "error": "Not Found", "message": "Параметры планировщика не найдены для пользователя с id 1" }
-```
-
 ### 404 Not Found — Актив не найден
 
 | Параметр | Значение |
@@ -370,7 +357,6 @@
 | 403 | Forbidden | auth | AccessDeniedHandler | Аутентифицирован, нет прав (в MVP не используется) |
 | 404 | Not Found | auth | `UserNotFoundException` | userId не найден (на refresh) |
 | 404 | Not Found | portfolio | `TradeNotFoundException` | Сделка не найдена / не своя |
-| 404 | Not Found | planner | `PlannerParamsNotFoundException` | Нет сохранённых параметров |
 | 404 | Not Found | networth | `AssetNotFoundException` | Актив не найден / не свой |
 | 404 | Not Found | networth | `LiabilityNotFoundException` | Обязательство не найдено / не своё |
 | 409 | Conflict | auth | `EmailAlreadyExistsException` | Email уже занят |

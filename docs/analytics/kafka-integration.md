@@ -284,15 +284,21 @@ spring:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        # Не пишем заголовок __TypeId__ с FQN продьюсерского класса.
+        # Контракт между сервисами — JSON-схема, а не имя Java-класса.
+        spring.json.add.type.headers: false
 ```
 
 **Ключ:** строка (StringSerializer) — `ticker` или `pair`.
 **Значение:** Java-объект → JSON через JsonSerializer.
 
 **Заголовки сообщения:**
-- `__TypeId__` — имя класса (например, `com.financeapp.marketdata.dto.QuoteMessage`). Используется для обратной десериализации, но в Portfolio Service игнорируется (явный `targetType`).
+- `__TypeId__` **не записывается** (`spring.json.add.type.headers: false`). Раньше Spring Kafka по умолчанию писал в этот заголовок FQN продьюсерского класса (`com.financeapp.marketdata.dto.QuoteMessage`), что приводило к `ClassNotFoundException` на стороне portfolio-service — у него этого класса нет в classpath. Решение — отключить запись заголовка глобально на продьюсере и явно задавать целевой тип на консьюмере (см. §7). Подробности — `docs/learning-journal/014_fix_kafka_deserialization.md`.
 
 **Acks:** default (`acks=1`) — продюсер ждёт ack от leader, не ждёт реплик. В одно-узловом кластере это эквивалент `acks=all`.
+
+**Замечание про другие топики:** настройка `add.type.headers=false` применяется ко всем сообщениям продьюсера, включая `market-data.instruments` и `market-data.currencies`. Когда консьюмеры этих топиков «активируются», их потребуется аналогично настроить с явным целевым типом (выделенная `ContainerFactory`, как для quotes — см. §7).
 
 ---
 
@@ -307,11 +313,29 @@ spring:
       auto-offset-reset: earliest
 ```
 
-**Кастомный `KafkaConsumerConfig`:**
+**Кастомный `KafkaConsumerConfig`** содержит **две** независимые фабрики, чтобы изолировать настройки десериализации топика `market-data.quotes` от остальных:
+
+### 7.1. Общая фабрика — `kafkaListenerContainerFactory`
+
+Используется листенерами топиков `market-data.instruments` и `market-data.currencies`.
+
 - KEY: `ErrorHandlingDeserializer` обёртка над `StringDeserializer`
 - VALUE: `ErrorHandlingDeserializer` обёртка над `JsonDeserializer`
 - **Trusted packages:** `com.financeapp.portfolio.kafka, com.financeapp.marketdata.dto`
-- При сбое десериализации сообщение пропускается (логируется), consumer не падает
+- Целевой тип резолвится из заголовка `__TypeId__` (унаследованное MVP-поведение). После того, как продьюсер перестал писать `__TypeId__` (см. §6), эти листенеры будут падать на десериализации до тех пор, пока им тоже не выделят отдельные фабрики с явным `VALUE_DEFAULT_TYPE` — известный технический долг.
+
+### 7.2. Фабрика для `market-data.quotes` — `quotesListenerContainerFactory`
+
+Используется единственным листенером `MarketDataConsumer#handleQuote`.
+
+- KEY/VALUE-обёртки те же (`ErrorHandlingDeserializer` + `JsonDeserializer`)
+- **`spring.json.use.type.headers = false`** — не читаем `__TypeId__` из заголовков (его всё равно нет благодаря §6, но защищаемся явно).
+- **`spring.json.value.default.type = com.financeapp.portfolio.kafka.QuoteMessage`** — десериализуем тело сразу в локальный DTO portfolio-service.
+- **Trusted packages намеренно НЕ заданы:** при `use.type.headers=false` они не используются.
+
+**Зачем отдельная фабрика:** единственный способ дать `JsonDeserializer` свой `VALUE_DEFAULT_TYPE` именно под этот топик — выделить под него независимый `ConsumerFactory`. Иначе пришлось бы менять контракт остальных листенеров (instruments/currencies), что вне скоупа их собственных задач.
+
+**При сбое десериализации** (любая из фабрик) сообщение пропускается (логируется), consumer не падает — заслуга `ErrorHandlingDeserializer`.
 
 **Auto-commit:** Spring Kafka по умолчанию использует **manual ack-mode = batch**. Offset фиксируется после успешной обработки batch-а сообщений.
 
@@ -414,4 +438,4 @@ docker compose start portfolio-service
 
 - **`KAFKA_BOOTSTRAP_SERVERS` env у networth-service** — выставлен в docker-compose, но `@KafkaListener`-ов в коде нет. Заготовка под будущее. Пока избыточная конфигурация.
 - **Topics создаются init-контейнером**, а не самими сервисами. Если init-контейнер упал — топики не создадутся, и producer/consumer выдадут warning «Topic not found, attempting to create». Default-настройка Spring Kafka НЕ создаёт топики автоматически — нужно либо вручную, либо через init-контейнер.
-- **DTO между сервисами разные** (`com.financeapp.marketdata.dto.QuoteMessage` vs `com.financeapp.portfolio.kafka.QuoteMessage`). Совместимость по JSON-полям. `JsonDeserializer.useTypeHeaders=false` (или явный `targetType`) необходим, чтобы не зависеть от точного класса в заголовке `__TypeId__`.
+- **DTO между сервисами разные** (`com.financeapp.marketdata.dto.QuoteMessage` vs `com.financeapp.portfolio.kafka.QuoteMessage`). Контракт между сервисами — JSON-схема, а не Java-класс. С 014-задачи продьюсер не пишет `__TypeId__`, а консьюмер для quotes явно задаёт `VALUE_DEFAULT_TYPE = com.financeapp.portfolio.kafka.QuoteMessage` через `quotesConsumerFactory` (см. §7.2). Coupling по FQN-классу между сервисами — анти-паттерн в микросервисах.

@@ -131,21 +131,14 @@ POST /api/v1/auth/register
     {
       "accessToken": string (JWT),
       "refreshToken": string (UUID),
-      "expiresIn": 3600 (секунды),
-      "user": {
-        "id": number,
-        "email": string,
-        "firstName": string,
-        "lastName": string
-      }
+      "expiresIn": 3600 (секунды)
     }
   Error Responses:
     409: {"error": "EMAIL_ALREADY_EXISTS", "message": "Пользователь с таким email уже зарегистрирован"}
     400: {"error": "VALIDATION_ERROR", "message": "...", "details": [...]}
 
   Бизнес-правила:
-    - Пароль хешируется через BCrypt (strength=12)
-    - Email приводится к lowercase перед сохранением
+    - Пароль хешируется через BCrypt (strength=10, дефолтный)
     - При успешной регистрации автоматически выполняется логин (возвращаются токены)
 ```
 
@@ -329,8 +322,8 @@ Acceptance Criteria:
 Граничные случаи:
   - annual_rate = 0% → линейный рост только за счёт сбережений
   - monthly_savings = 0 → рост только за счёт процентов
-  - horizon_years = 0 → возвращается только начальный капитал
-  - Отрицательная доходность (до -50%) → допустима, капитал может снижаться
+  - horizon_years = 0 → возвращается только начальный капитал (валидно для POST /calculate; для PUT /params минимум 1 год)
+  - Отрицательная доходность (до -100%) → допустима, капитал может снижаться
 ```
 
 ---

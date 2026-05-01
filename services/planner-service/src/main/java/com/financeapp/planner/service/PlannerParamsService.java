@@ -3,12 +3,13 @@ package com.financeapp.planner.service;
 import com.financeapp.planner.dto.PlannerParamsRequest;
 import com.financeapp.planner.dto.PlannerParamsResponse;
 import com.financeapp.planner.entity.PlannerParams;
-import com.financeapp.planner.exception.PlannerParamsNotFoundException;
 import com.financeapp.planner.mapper.PlannerParamsMapper;
 import com.financeapp.planner.repository.PlannerParamsRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
 
 /**
  * Сервис управления параметрами планировщика.
@@ -23,12 +24,31 @@ public class PlannerParamsService {
 
     /**
      * Получить сохранённые параметры пользователя.
-     * Бросает PlannerParamsNotFoundException, если параметры не найдены.
+     * Если пользователь ещё не настраивал планировщик — возвращаем DTO
+     * с нулевыми значениями вместо 404. «Пустое состояние» для нового
+     * пользователя — нормальная ситуация, а не «ресурс не найден»:
+     * фронтенд по этим нулям сам показывает подсказку «настройте параметры».
      */
     public PlannerParamsResponse getParams(Long userId) {
-        PlannerParams params = paramsRepository.findByUserId(userId)
-                .orElseThrow(() -> new PlannerParamsNotFoundException(userId));
-        return paramsMapper.toResponse(params);
+        return paramsRepository.findByUserId(userId)
+                .map(paramsMapper::toResponse)
+                .orElseGet(this::defaultParams);
+    }
+
+    /**
+     * DTO с дефолтными (нулевыми) значениями для пользователя без сохранённых параметров.
+     * id и timestamps остаются null — это сигнал «параметры ещё не сохранялись».
+     */
+    private PlannerParamsResponse defaultParams() {
+        return PlannerParamsResponse.builder()
+                .id(null)
+                .initialCapital(BigDecimal.ZERO)
+                .monthlySavings(BigDecimal.ZERO)
+                .expectedReturn(BigDecimal.ZERO)
+                .horizonYears(0)
+                .createdAt(null)
+                .updatedAt(null)
+                .build();
     }
 
     /**

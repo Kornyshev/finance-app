@@ -25,5 +25,5 @@ export interface YearlyDataPoint {
 }
 
 export interface ProjectionResponse {
-  dataPoints: YearlyDataPoint[]
+  yearlyData: YearlyDataPoint[]
 }

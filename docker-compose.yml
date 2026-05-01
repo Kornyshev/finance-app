@@ -245,7 +245,6 @@ services:
       SPRING_PROFILES_ACTIVE: docker
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       PORTFOLIO_SERVICE_URL: http://portfolio-service:8082
     ports:
       - "8084:8084"

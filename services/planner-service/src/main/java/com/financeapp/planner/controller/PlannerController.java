@@ -57,12 +57,24 @@ public class PlannerController {
 
     /**
      * Расчёт прогноза по сохранённым параметрам.
-     * Возвращает 404, если параметры не сохранены.
+     * Возвращает 200 с прогнозом, если у пользователя есть сохранённые параметры.
+     * Возвращает 204 No Content, если параметры ещё не настроены.
      */
     @GetMapping("/projection")
     public ResponseEntity<ProjectionResponse> getProjection(
             @RequestHeader("X-User-Id") Long userId) {
         PlannerParamsResponse params = paramsService.getParams(userId);
+
+        // Если у пользователя нет сохранённых параметров (params.id == null),
+        // прогноз не имеет смысла: математически он будет пустым (нули). В этом
+        // случае возвращаем 204 No Content, чтобы фронтенд мог показать
+        // подсказку «Настройте параметры в Планировщике» вместо нулевого
+        // прогноза. Эндпоинт GET /params при этом продолжает возвращать 200
+        // с дефолтами — там это семантически уместно.
+        if (params.getId() == null) {
+            return ResponseEntity.noContent().build();
+        }
+
         ProjectionResponse projection = calculationService.calculate(
                 params.getInitialCapital(),
                 params.getMonthlySavings(),

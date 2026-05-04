@@ -10,6 +10,13 @@ export const useAuthStore = defineStore('auth', () => {
   const user = ref<UserResponse | null>(null)
   const isLoading = ref(false)
 
+  // Промис первичной инициализации мемоизируется: все, кто вызовет
+  // initialize() параллельно (например, router guard и main.ts),
+  // будут ждать одну и ту же in-flight операцию вместо дубликата
+  // /refresh + /me. После завершения промис остаётся резолвнутым,
+  // и повторные вызовы превращаются в no-op.
+  let initializePromise: Promise<void> | null = null
+
   // Геттеры
   const isAuthenticated = computed(() => user.value !== null)
   const displayName = computed(() => {
@@ -22,24 +29,29 @@ export const useAuthStore = defineStore('auth', () => {
     return user.value.email
   })
 
-  // Действия
   async function initialize(): Promise<void> {
-    const refreshToken = localStorage.getItem('refreshToken')
-    if (!refreshToken) return
+    if (initializePromise) return initializePromise
 
-    try {
-      isLoading.value = true
-      const response = await authApi.refresh({ refreshToken })
-      setAccessToken(response.accessToken)
-      localStorage.setItem('refreshToken', response.refreshToken)
-      user.value = await authApi.getMe()
-    } catch {
-      // Refresh token невалиден — очищаем
-      localStorage.removeItem('refreshToken')
-      setAccessToken(null)
-    } finally {
-      isLoading.value = false
-    }
+    initializePromise = (async () => {
+      const refreshToken = localStorage.getItem('refreshToken')
+      if (!refreshToken) return
+
+      try {
+        isLoading.value = true
+        const response = await authApi.refresh({ refreshToken })
+        setAccessToken(response.accessToken)
+        localStorage.setItem('refreshToken', response.refreshToken)
+        user.value = await authApi.getMe()
+      } catch {
+        // Refresh token невалиден — очищаем
+        localStorage.removeItem('refreshToken')
+        setAccessToken(null)
+      } finally {
+        isLoading.value = false
+      }
+    })()
+
+    return initializePromise
   }
 
   async function login(data: LoginRequest): Promise<void> {

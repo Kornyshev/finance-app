@@ -45,8 +45,14 @@ const router = createRouter({
   ],
 })
 
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   const authStore = useAuthStore()
+
+  // Дожидаемся завершения первичной инициализации auth-state.
+  // Если initialize() ещё в полёте (типичный случай при reload
+  // страницы с валидным refresh-токеном) — гард честно ждёт.
+  // Если initialize() уже завершён — await сразу резолвится.
+  await authStore.initialize()
 
   // Публичные маршруты — пускаем всех
   if (to.meta.requiresAuth === false) {
